@@ -31,6 +31,7 @@ python -m pytest sim_v4/tests -q                                # unit tests
 python -m sim_v4.run_experiments E0 E1 E2 E3b E3c E3d E3e --workers 30
 python -m sim_v4.make_outputs                                   # figures, tables, numbers.tex
 python -m sim_v4.example_figure                                 # Figure 7
+python -m sim_v4.diagram_figures                                # Figures 1 and 6 (network diagrams)
 python -m sim_v4.regression_check --trials 20 --time-steps 4000 # legacy mode vs. submitted v3 results
 ```
 

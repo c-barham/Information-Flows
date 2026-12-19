@@ -30,7 +30,8 @@ python -m sim_v4.make_outputs --source smoke                # layout check on th
 
 - **Results:** each cell is written to `output_v4/<EXP>/parts/` as soon as it finishes, so re-running resumes an interrupted job. `records.csv.gz` holds one row per trial × triad condition × method × threshold.
 - **Pairing:** seeds depend only on (in-degree, P, Qmax, trial), so the experiments are paired with one another.
-- **Outputs:** `make_outputs.py` writes `output_v4/figures`, `output_v4/tables` (CSV, plus LaTeX tabulars for Tables 1–3) and `output_v4/numbers.tex`, a file of macros for `\input` in Overleaf.
+- **Outputs:** `make_outputs.py` writes `output_v4/figures`, `output_v4/tables` (CSV, plus LaTeX tabulars for Tables 1–3) and `output_v4/numbers.tex`, a file of macros for `\input` in Overleaf. `example_figure.py` (Figure 7) and `diagram_figures.py` (Figures 1 and 6) complete the figure set.
+- **Figure format:** each figure is written as EPS, PDF and PNG (600 dpi preview). Figures are drawn at the journal's final size (119 mm wide, at most 195 mm high; 160 mm for the wide supplementary heatmaps) with 8 pt Arial, embedded TrueType fonts, lowercase panel labels, and hatching or line styles in addition to colour. Copies under the journal's names (`Fig1`, `Fig6`–`Fig18`, `FigS1a`–`FigS8f`) go to `output_v4/figures/manuscript/`.
 
 ### Two design notes
 - **Significance testing uses analytic p-values.** Under the null, 2·n·ln2·TE is asymptotically χ²-distributed. With 9,900 candidate edges, BH-FDR needs p-values near 5×10⁻⁶, which no feasible number of surrogates can resolve. Surrogate testing is still available (`fdr_method="surrogate"`, `mte_test="permutation"`). A unit test checks that the analytic test's false-positive rate is about 5% at α = 0.05.

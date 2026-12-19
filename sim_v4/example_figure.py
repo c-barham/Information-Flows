@@ -17,7 +17,7 @@ Usage::
     python -m sim_v4.example_figure --P 0.2 --Qmax 0.6 --seed 7 --repeats 200
 
 Outputs:
-    output_v4/figures/fig7_example.{png,pdf}
+    output_v4/figures/fig7_example.{eps,pdf,png}  (and manuscript/Fig7.*)
     output_v4/tables/fig7_example_edges.csv    edges of the shown example, with status
     output_v4/tables/fig7_example_repeats.csv  per-edge detection frequency over repeats
     output_v4/tables/fig7_example_caption.txt  numbers for the Figure 7 caption
@@ -38,7 +38,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import FancyArrowPatch  # noqa: E402
 
-from .make_outputs import AXIS, FIG, FP_CATS, FP_LABELS, INK, INK2, SERIES, TAB  # noqa: E402
+from .make_outputs import FP_CATS, FP_LABELS, INK, INK2, SERIES, TAB, W_FULL, panel, save  # noqa: E402
 from .metrics import GroundTruthStructure, edge_confusion  # noqa: E402
 from .simulation import binarize, generate_innovation, simulate  # noqa: E402
 from .te import te_matrix, threshold_topk, threshold_zscore  # noqa: E402
@@ -92,18 +92,59 @@ def classify_edges(weights, te, pred):
     return pd.DataFrame(rows)
 
 
-def _arrow(ax, p, q, color, lw, ls="-", rad=0.0, z=2):
-    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=9, lw=lw, ls=ls,
-                                 color=color, shrinkA=10, shrinkB=10,
-                                 connectionstyle=f"arc3,rad={rad}", zorder=z))
+# Line styles in addition to colour (accessibility): one dash pattern per false-positive type.
+CAT_DASH = {c: d for c, d in zip(FP_CATS, [(0, (4, 1.5)), (0, (4, 1.2, 1, 1.2)), (0, (1.2, 1.2)),
+                                           (0, (5, 1, 1, 1, 1, 1)), (0, (6, 1.5, 1.5, 1.5)),
+                                           (0, (2.5, 1)), (0, (7, 1.2))])}
+MISSED_DASH = (0, (1, 2))
+NODE_S = 130          # marker area (pt^2): ~4 mm circles at 119 mm width
+SHRINK = 6.5          # arrow ends stop at the circle edge (pt)
 
 
-def _nodes(ax):
-    for n, (x, y) in FIG6_POS.items():
-        ax.scatter([x], [y], s=260, c="white", edgecolors=INK, linewidths=1.0, zorder=3)
-        ax.text(x, y, str(n), ha="center", va="center", fontsize=8, color=INK, zorder=4)
-    ax.set_xlim(-2.5, 2.5)
-    ax.set_ylim(-2.0, 2.0)
+def _control(p, q, rad):
+    """Control point of matplotlib's arc3 connection (equal-aspect axes)."""
+    (x1, y1), (x2, y2) = p, q
+    return np.array([(x1 + x2) / 2 + rad * (y2 - y1), (y1 + y2) / 2 - rad * (x2 - x1)])
+
+
+def _arrow(ax, p, q, color, lw, ls="-", rad=0.0, z=2, shrink=SHRINK, head=7):
+    """Arrow from p to q; for dashed lines the head is drawn solid on top of the shaft."""
+    conn = f"arc3,rad={rad}"
+    if ls == "-":
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=head, lw=lw,
+                                     color=color, shrinkA=shrink, shrinkB=shrink,
+                                     connectionstyle=conn, zorder=z))
+        return
+    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-", lw=lw, ls=ls, color=color,
+                                 shrinkA=shrink, shrinkB=shrink + 1.5, connectionstyle=conn,
+                                 zorder=z))
+    q = np.asarray(q, float)
+    t = q - _control(p, q, rad)                 # tangent at the arrow's end
+    start = q - 0.3 * t / np.linalg.norm(t)
+    ax.add_patch(FancyArrowPatch(tuple(start), tuple(q), arrowstyle="-|>", mutation_scale=head,
+                                 lw=lw, color=color, shrinkA=0, shrinkB=shrink, zorder=z))
+
+
+def _clear_rad(p, q, pos, options=(-0.3, 0.3, -0.2, 0.2, -0.12, 0.12, -0.45, 0.45)):
+    """The arc bend that keeps the curve furthest from the other nodes."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    others = np.array([v for v in pos.values()
+                       if not (np.allclose(v, p) or np.allclose(v, q))])
+    ts = np.linspace(0.1, 0.9, 33)[:, None]
+
+    def clearance(rad):
+        c = _control(p, q, rad)
+        curve = (1 - ts) ** 2 * p + 2 * (1 - ts) * ts * c + ts ** 2 * q
+        return np.min(np.linalg.norm(curve[:, None, :] - others[None], axis=2))
+    return max(options, key=clearance)
+
+
+def _nodes(ax, pos=FIG6_POS, xlim=(-2.4, 2.4), ylim=(-1.9, 1.9), s=NODE_S, lw=0.8):
+    for n, (x, y) in pos.items():
+        ax.scatter([x], [y], s=s, c="white", edgecolors=INK, linewidths=lw, zorder=3)
+        ax.text(x, y, str(n), ha="center", va="center", color=INK, zorder=4)
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -115,42 +156,47 @@ def _draw_reconstruction(ax, edges):
         i, j = r.source, r.target
         rad = 0.25 if (j, i) in shown else 0.0   # separate i->j from j->i
         if r.status == "correct":
-            _arrow(ax, FIG6_POS[i], FIG6_POS[j], INK, 1.2, rad=rad)
+            _arrow(ax, FIG6_POS[i], FIG6_POS[j], INK, 0.9, rad=rad)
         elif r.status == "missed":
-            _arrow(ax, FIG6_POS[i], FIG6_POS[j], AXIS, 1.0, ls=(0, (2, 2)), rad=rad, z=1)
+            _arrow(ax, FIG6_POS[i], FIG6_POS[j], INK2, 0.8, ls=MISSED_DASH, rad=rad, z=1)
         else:
             # false positives are drawn curved so they do not pass through other nodes
-            _arrow(ax, FIG6_POS[i], FIG6_POS[j], CAT_COLOR[r.status], 1.6, rad=rad or -0.3)
+            _arrow(ax, FIG6_POS[i], FIG6_POS[j], CAT_COLOR[r.status], 1.3, ls=CAT_DASH[r.status],
+                   rad=rad or _clear_rad(FIG6_POS[i], FIG6_POS[j], FIG6_POS))
         used.add(r.status)
     _nodes(ax)
     return used
 
 
 def draw(path, panels, out_name):
-    """``panels``: list of (title, edges DataFrame) for the reconstructions."""
-    fig, axes = plt.subplots(1, 1 + len(panels), figsize=(3.4 * (1 + len(panels)), 3.0),
-                             constrained_layout=True)
+    """``panels``: list of (title, edges DataFrame) for the reconstructions (at most 2).
+
+    2 x 2 grid at the journal width: (a) ground truth, (b) and (c) reconstructions, and
+    the legend in the fourth cell.
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(W_FULL, 3.75), constrained_layout=True)
+    axes = axes.flat
     strong = set(zip(path[:-1], path[1:]))
     for i, j in FIG6_EDGES:
-        _arrow(axes[0], FIG6_POS[i], FIG6_POS[j], INK, 2.0 if (i, j) in strong else 1.0)
+        _arrow(axes[0], FIG6_POS[i], FIG6_POS[j], INK, 1.8 if (i, j) in strong else 0.8)
     _nodes(axes[0])
-    axes[0].set_title("A   Ground truth (thick: strong path)", loc="left")
+    axes[0].set_title(f"{panel(0)} Ground truth", loc="left")
     used = set()
-    for k, (ax, (title, edges)) in enumerate(zip(axes[1:], panels)):
-        used |= _draw_reconstruction(ax, edges)
-        ax.set_title(f"{'BCDEFG'[k]}   {title}", loc="left")
+    for k, (title, edges) in enumerate(panels):
+        used |= _draw_reconstruction(axes[1 + k], edges)
+        axes[1 + k].set_title(f"{panel(1 + k)} {title}", loc="left")
 
-    handles = [Line2D([], [], color=INK, lw=1.2, label="Correct edge")]
+    handles = [Line2D([], [], color=INK, lw=1.8, label="Strong path (ground truth)"),
+               Line2D([], [], color=INK, lw=0.9, label="Correct edge")]
     if "missed" in used:
-        handles.append(Line2D([], [], color=AXIS, lw=1.0, ls=(0, (2, 2)), label="Missed edge"))
-    handles += [Line2D([], [], color=CAT_COLOR[c], lw=1.6, label=f"False positive: {FP_LABELS[c]}")
+        handles.append(Line2D([], [], color=INK2, lw=0.8, ls=MISSED_DASH, label="Missed edge"))
+    handles += [Line2D([], [], color=CAT_COLOR[c], lw=1.3, ls=CAT_DASH[c],
+                       label=f"False positive: {FP_LABELS[c].lower() if c != 'triad_direct' else FP_LABELS[c]}")
                 for c in FP_CATS if c in used]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.10),
-               ncol=min(4, len(handles)), fontsize=7)
-    os.makedirs(FIG, exist_ok=True)
-    for ext in ("png", "pdf"):
-        fig.savefig(os.path.join(FIG, f"{out_name}.{ext}"), bbox_inches="tight")
-    plt.close(fig)
+    leg_ax = axes[3]
+    leg_ax.axis("off")
+    leg_ax.legend(handles=handles, loc="center left", handlelength=2.6, borderaxespad=0)
+    save(fig, out_name)
 
 
 def _describe(edges):
@@ -176,8 +222,9 @@ def main(argv=None):
     te, pred, topk = reconstruct(weights, a.P, a.T, rng, a.z)
     rules = {"z": ("TE network, mean + 2 SD (main rule)", pred),
              "topk": (f"TE network, top {len(FIG6_EDGES)} edges (oracle density)", topk)}
+    short = {"z": "TE, mean + 2 SD", "topk": f"TE, top {len(FIG6_EDGES)} edges"}
     edges = {k: classify_edges(weights, te, p) for k, (_, p) in rules.items()}
-    draw(path, [(rules[k][0], edges[k]) for k in rules], "fig7_example")
+    draw(path, [(short[k], edges[k]) for k in rules], "fig7_example")
 
     # Repeats: same weights, independent innovation and propagation draws.
     stats = {k: {"fp": Counter(), "prec": [], "rec": [], "det": np.zeros((N, N))} for k in rules}
