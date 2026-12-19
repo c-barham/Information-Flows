@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Information Flows: simulation code for 'A Simulation-Based Response to Critiques of Transfer Entropy'"
+version: "2.0"
+license: MIT
+type: software
+authors:
+  - family-names: Barham
+    given-names: Clayton
+    affiliation: University of Central Florida
+  - family-names: Mantzaris
+    given-names: Alex
+    affiliation: University of Central Florida
+  - family-names: Garibay
+    given-names: Ivan
+    affiliation: University of Central Florida
+keywords:
+  - transfer entropy
+  - multivariate transfer entropy
+  - synergy
+  - network inference
+  - agent-based simulation

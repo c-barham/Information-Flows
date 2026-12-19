@@ -1,0 +1,10 @@
+# Versions used for the revision (Python 3.12)
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+numba==0.68.1
+networkx==3.7
+matplotlib==3.11.2
+seaborn==0.13.2
+pyinform==0.2.0
+pytest==9.2.0

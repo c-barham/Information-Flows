@@ -1,0 +1,17 @@
+rule,source,target,type,gt_weight,detection_rate
+topk,0,1,ground truth,0.9,1.0
+topk,1,2,ground truth,0.51574553019601,1.0
+topk,1,3,ground truth,0.5261306131665348,1.0
+topk,1,6,ground truth,0.9,1.0
+topk,2,8,ground truth,0.30870246502680854,1.0
+topk,6,7,ground truth,0.9,1.0
+topk,0,4,ground truth,0.17397312310236876,0.925
+topk,3,5,ground truth,0.08296896362836707,0.02
+topk,2,7,other,0.0,1.0
+topk,3,7,other,0.0,1.0
+topk,6,8,other,0.0,0.055
+z,0,1,ground truth,0.9,1.0
+z,1,6,ground truth,0.9,1.0
+z,6,7,ground truth,0.9,1.0
+z,1,3,ground truth,0.5261306131665348,0.025
+z,1,2,ground truth,0.51574553019601,0.005

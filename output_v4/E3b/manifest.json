@@ -1,0 +1,89 @@
+{
+  "experiment": "E3b",
+  "description": "Significance-based (analytic BH-FDR) edge selection vs fixed z threshold",
+  "grid": {
+    "P": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7
+    ],
+    "Q": [
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "d": [
+      1,
+      2,
+      3
+    ]
+  },
+  "trials": 20,
+  "base": {
+    "triad_counts": [
+      0,
+      20
+    ],
+    "fdr_method": "analytic",
+    "baselines": false,
+    "triad_diagnostics": false
+  },
+  "variants": {
+    "main": {}
+  },
+  "base_seed": 20261211,
+  "defaults": {
+    "nodes": 100,
+    "time_steps": 4000,
+    "in_degree": 3,
+    "P": 0.5,
+    "Qmax": 0.5,
+    "path_weight": 0.9,
+    "triad_counts": [
+      0,
+      10,
+      20,
+      30
+    ],
+    "triad_mode": "geomean",
+    "triad_strength": null,
+    "cap": 100,
+    "discretization": "binary",
+    "history_k": 1,
+    "multivariate": false,
+    "mte_test": "analytic",
+    "mte_n_perm": 100,
+    "mte_max_sources": 3,
+    "z": 2.0,
+    "z_sweep": [],
+    "topk": true,
+    "fdr_method": "none",
+    "n_surrogates": 200,
+    "fdr_alpha": 0.05,
+    "katz_alpha": 0.1,
+    "katz_beta": 1.0,
+    "baselines": true,
+    "triad_diagnostics": true,
+    "legacy": false,
+    "keep_matrices": false,
+    "extra": {}
+  },
+  "command": "sim_v4\\run_experiments.py E0 E1 E2 E3b E3c E3d E3e --workers 30",
+  "started": "2026-12-11 22:04:12",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "numba": "0.68.1"
+  }
+}

@@ -1,0 +1,32 @@
+# Private or working material (not part of the public code release)
+/Documentation/
+/revision/
+/Figures/
+/Results/
+/sample_trial_test/
+/example_output.zip
+/input.txt
+
+# Original v3 outputs: keep only the CSV results of the submitted runs (_v2, T = 4000)
+/output/*
+!/output/test_heatmaps_18_DAG[123]_v2/
+/output/test_heatmaps_18_DAG[123]_v2/**/*.*
+!/output/test_heatmaps_18_DAG[123]_v2/**/*.csv
+
+# Per-cell parts are combined into records.csv.gz, which is committed
+/output_v4/*/parts/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
