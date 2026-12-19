@@ -4,6 +4,7 @@ title: "Information Flows: simulation code for 'A Simulation-Based Response to C
 version: "2.0"
 license: MIT
 type: software
+repository-code: "https://github.com/c-barham/Information-Flows"
 authors:
   - family-names: Barham
     given-names: Clayton
