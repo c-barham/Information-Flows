@@ -272,18 +272,21 @@ def _annotate(ax, pv, cmap, norm):
 
 
 def heatmap_panels(pivots, titles, name, cbar_label, cmap=SEQ_CMAP, vmin=0.0, vmax=1.0,
-                   diverging=False, ncols=None, width=None):
+                   diverging=False, ncols=None, width=None, cell_aspect=1.0):
     """P x Qmax heatmaps on a grid, drawn at final size with a shared colour bar below.
 
     Cell values are printed (8 pt) when cells are at least 6 mm wide; otherwise the colour
-    bar carries the scale and the exact values are in the tables.
+    bar carries the scale and the exact values are in the tables. ``cell_aspect`` is the
+    height:width ratio of a cell (1 = square); flatter cells let wide grids keep 6 mm cells
+    within the journal's maximum figure height.
     """
     width = width or (W_SUPP if name in SUPP_WIDE else W_FULL)
     n = len(pivots)
     ncols = ncols or min(n, 2)
     nrows = int(np.ceil(n / ncols))
     panel_w = (width - 0.45) / ncols
-    fig, axes = plt.subplots(nrows, ncols, figsize=(width, nrows * (panel_w + 0.28) + 0.75),
+    fig, axes = plt.subplots(nrows, ncols,
+                             figsize=(width, nrows * (panel_w * cell_aspect + 0.28) + 0.75),
                              squeeze=False, constrained_layout=True)
     if diverging:
         lim = max(1e-9, max(np.nanmax(np.abs(pv.to_numpy())) for pv in pivots))
@@ -296,7 +299,9 @@ def heatmap_panels(pivots, titles, name, cbar_label, cmap=SEQ_CMAP, vmin=0.0, vm
     for k, (ax, pv, title) in enumerate(zip(axes.flat, pivots, titles)):
         r, c = divmod(k, ncols)
         sns.heatmap(pv, ax=ax, cmap=cmap, norm=norm, annot=False, cbar=False,
-                    linewidths=0.6, linecolor="white", square=True)
+                    linewidths=0.6, linecolor="white", square=cell_aspect == 1.0)
+        if cell_aspect != 1.0:
+            ax.set_aspect(cell_aspect)
         if annotate:
             _annotate(ax, pv, cmap, norm)
         ax.set_title(title, loc="left")
@@ -444,13 +449,15 @@ def edge_metric_heatmaps(df, exp):
     cms = {m: cell_means(rows, m) for m, _ in metrics_}
     for d in sorted(rows.in_degree.unique()):
         levels = sorted(rows[rows.in_degree == d].n_triads.unique())
+        # rows: triad participation; columns: precision, recall, F1 (cells wide enough for values)
         pivots, titles = [], []
-        for mi, (m, lab) in enumerate(metrics_):
-            for li, lev in enumerate(levels):
+        for lev in levels:
+            for m, lab in metrics_:
                 pivots.append(pivot(cms[m], m, in_degree=d, n_triads=lev))
                 titles.append(f"{panel(len(titles))} {lab}, {pct_label(lev)}")
         heatmap_panels(pivots, titles, f"{exp}_edge_metrics_d{d}",
-                       "Edge-level score (mean + 2 SD networks)", ncols=len(levels))
+                       "Edge-level score (mean + 2 SD networks)", ncols=len(metrics_),
+                       cell_aspect=0.7)
     summary = rows.groupby(["in_degree", "n_triads"])[["precision", "recall", "f1", "n_edges", "gt_edges"]].mean().reset_index()
     summary.insert(1, "triad participation", summary.pop("n_triads").map(pct_label))
     save_table(summary, f"{exp}_edge_metrics_summary")
@@ -737,14 +744,15 @@ def decoupled_strength_figure(e3e, e0, exp="E3e"):
         return (a - b).rename("effect").reset_index()
     eff_c = effect(e0[e0.trial < trials])
     eff_f = effect(e3e)
+    # rows: in-degree; columns: strength tied to Qmax, strength fixed at 0.5
     pivots, titles = [], []
-    for name, eff in ((r"strength = $Q_{max}$", eff_c), ("strength = 0.5", eff_f)):
-        for d in sorted(eff.in_degree.unique()):
+    for d in sorted(eff_c.in_degree.unique()):
+        for name, eff in ((r"strength = $Q_{max}$", eff_c), ("strength = 0.5", eff_f)):
             pivots.append(eff[eff.in_degree == d].pivot(index="P", columns="Qmax", values="effect").sort_index(ascending=False))
             titles.append(f"{panel(len(titles))} d = {d}, {name}")
     heatmap_panels(pivots, titles, f"{exp}_triad_effect",
                    "Change in Spearman correlation (60% triads − no triads)",
-                   diverging=True, ncols=len(eff_c.in_degree.unique()))
+                   diverging=True, ncols=2, cell_aspect=0.75)
     t = pd.concat([eff_c.assign(strength="Qmax"), eff_f.assign(strength="0.5")])
     save_table(t, f"{exp}_triad_effect_cells", latex=False)
     summ = t.groupby(["strength", "in_degree"]).effect.agg(["mean", "min"]).reset_index()
